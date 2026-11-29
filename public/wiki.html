@@ -1499,7 +1499,7 @@ function courseAct(id) {
 }
 const shareCode = steps => 'CRS1:' + btoa(unescape(encodeURIComponent(JSON.stringify({ lanes: 1, loop: false, steps }))));
 // An item plan's steps: its level-ups ("train the skill the fastest way", once per skill unless a higher level is
-// needed), then each action and shop purchase, ingredients before what they make. skip: a skill not to train here.
+// needed), then each action, chest or pack to open and shop purchase, ingredients before what they make. skip: a skill not to train here.
 function planSteps(p, steps, byAction, trained, skip) {
   for (const [sk, l] of Object.entries(p.levels || {})) {
     if (sk === skip || (trained[sk] || 0) >= l) continue;
@@ -1515,6 +1515,12 @@ function planSteps(p, steps, byAction, trained, skip) {
       const k = src.e.key;
       if (byAction[k]) { byAction[k].n += Math.ceil(n.need); return; }
       steps.push(byAction[k] = { a: `*shop:${k.split(':').pop()}`, g: 'BankCount', n: Math.ceil(n.need + owned(n.id)), i: n.id });
+      return;
+    }
+    if (src.kind === 'open') {
+      // Open every one in the bank (the steps before it gathered them).
+      const box = src.e.inputs[0][0];
+      if (!byAction['open:' + box]) steps.push(byAction['open:' + box] = { a: '*open', g: 'BankCount', n: 0, i: box });
       return;
     }
     if (src.kind !== 'action' || src.r.combat) return;
