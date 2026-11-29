@@ -1406,6 +1406,9 @@ function planItem(id, qty, L, depth = 0, seen = new Set()) {
   }
   for (const e of extraSources().filter(e => e.item === id)) {
     if (e.kind === 'shop' && e.other) continue;
+    // A purchase whose level requirements you don't have yet isn't a way to get it (ranks and quests can't be read
+    // from the save; Course makes the item instead when the shop turns out to be locked).
+    if (e.kind === 'shop' && e.req.some(q => bare(q.Type) === 'Level' && q.Data?.Level > lvOf(L, bare(q.Data?.Component?.Entity || '')))) continue;
     const base = e.kind === 'shop' || e.kind === 'upgrade' ? e.gold / C.now.bestGold : e.kind === 'farm' ? e.hours / e.plots : 0;
     const lvH = e.kind === 'farm' ? levelHours('Farming', lvOf(L, 'Farming'), e.level, L) : 0;
     const total = lvH + need * (base + inCost(e.inputs)) / e.qty;
