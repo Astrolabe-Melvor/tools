@@ -2223,26 +2223,29 @@ function pageMods() {
   const zip = name => assets.find(a => new RegExp(`^Astrolabe${name}-[\\d.]+\\.zip$`).test(a.name));
   const ver = a => a ? a.name.replace(/^Astrolabe\w+-|\.zip$/g, '') : '';
   const mb = a => a ? ` (${(a.size / 1048576).toFixed(a.size < 1048576 ? 2 : 1)} MB)` : '';
-  const all = zip('All');
+  const allWin = zip('All'), allLinux = zip('All-Linux');
+  const all = (ON_LINUX && allLinux) || allWin;
+  const other = all === allLinux ? allWin : allLinux;
   let h = `<h2>Mods</h2><p class="lead">Astrolabe's own mods for Melvor Idle 2: a queue for your actions, session stats, alerts, bank rules, item lookup and save backups, all in windows drawn like the game's own. Unofficial; no game files are changed.</p>`;
   if (RELEASE === 'loading') h += '<p class="muted">Looking up the newest release...</p>';
   else if (!all) h += `<p>Download from <a href="${page}" target="_blank" rel="noopener">the release page on GitHub</a> or <a href="https://www.nexusmods.com/melvoridle2/mods/55" target="_blank" rel="noopener">Nexus Mods</a>.</p>`;
-  else h += `<p class="course-send"><a class="btn" href="${esc(all.browser_download_url)}">Download everything${mb(all)}</a> <span class="muted">${esc(RELEASE.tag_name || '')}, ${esc((RELEASE.published_at || '').slice(0, 10))}. <a href="${page}" target="_blank" rel="noopener">Release notes</a>. Also on <a href="https://www.nexusmods.com/melvoridle2/mods/55" target="_blank" rel="noopener">Nexus Mods</a>.</span></p>`;
+  else h += `<p class="course-send"><a class="btn" href="${esc(all.browser_download_url)}">Download everything${all === allLinux ? ' for Linux' : ''}${mb(all)}</a>${other ? ` <a href="${esc(other.browser_download_url)}">${other === allLinux ? 'Linux version' : 'Windows version'}</a>` : ''} <span class="muted">${esc(RELEASE.tag_name || '')}, ${esc((RELEASE.published_at || '').slice(0, 10))}. <a href="${page}" target="_blank" rel="noopener">Release notes</a>. Also on <a href="https://www.nexusmods.com/melvoridle2/mods/55" target="_blank" rel="noopener">Nexus Mods</a>.</span></p>`;
   h += `<h3>Install</h3><ol>
     <li>Close the game.</li>
     <li>Open the game folder: in Steam, right-click Melvor Idle 2, then Manage, then Browse local files.</li>
-    <li>Extract the zip there, so <code>override.cfg</code> sits next to <code>Melvor2.exe</code>. Each mod lands in <code>mods\\&lt;Mod&gt;</code>.</li>
+    <li>Extract the zip there, so <code>override.cfg</code> sits next to the game's program (<code>Melvor2.exe</code> on Windows). Each mod lands in <code>mods/&lt;Mod&gt;</code>.</li>
+    <li>Linux and Steam Deck: use the Linux zip for the native game. If Steam runs the game through Proton (Compatibility in its Properties), use the Windows zip instead. On the Deck, do this in Desktop Mode.</li>
     <li>Start the game. A green Astrolabe tag shows top left; <b>F1</b> opens the Mods menu, and each mod window has a Help and a Tour button.</li>
   </ol>
   <p>To pick only some mods, download the Loader plus the ones you want below. Already using Melvor Mod Loader? Keep it and download only the mods: they run on either loader (install one loader, not both). To update, close the game and extract the new zips over the old ones; your settings are kept. The Mods menu tells you when there is an update.</p>`;
   h += `<h3>The mods</h3><table class="wide"><thead><tr><th>Mod</th><th>What it does</th><th>Key</th><th>Download</th></tr></thead><tbody>${MODS.map(([n, k, d]) => {
-    const a = zip(n);
-    return `<tr><td><b>${n}</b></td><td>${esc(d)}</td><td>${k}</td><td style="white-space:nowrap">${a ? `<a href="${esc(a.browser_download_url)}">${esc(ver(a))}</a> <span class="sub" style="display:inline">${mb(a).trim()}</span>` : `<a href="${page}" target="_blank" rel="noopener">release page</a>`}</td></tr>`;
+    const a = zip(n), lx = n === 'Loader' ? zip('Loader-Linux') : null;
+    return `<tr><td><b>${n}</b></td><td>${esc(d)}</td><td>${k}</td><td style="white-space:nowrap">${a ? `<a href="${esc(a.browser_download_url)}">${esc(ver(a))}</a> <span class="sub" style="display:inline">${mb(a).trim()}</span>` : `<a href="${page}" target="_blank" rel="noopener">release page</a>`}${lx ? `<br><a href="${esc(lx.browser_download_url)}">Linux</a> <span class="sub" style="display:inline">${mb(lx).trim()}</span>` : ''}</td></tr>`;
   }).join('')}</tbody></table>`;
   h += `<h3>Problems</h3><ul>
     <li><b>Something isn't working:</b> in game, press <b>F1</b>, then <b>Report a bug</b>. It copies your versions and the log; paste it into <a href="https://github.com/${MOD_REPO}/issues/new" target="_blank" rel="noopener">a new issue</a>.</li>
     <li><b>The game won't start after a game update:</b> delete <code>override.cfg</code> from the game folder to play without mods, and wait for an updated loader.</li>
-    <li><b>Removing:</b> delete <code>override.cfg</code> and the folder <code>data_MelvorModLoader_windows_x86_64</code>. The <code>mods</code> folder can stay.</li>
+    <li><b>Removing:</b> delete <code>override.cfg</code> and the folder <code>data_MelvorModLoader_windows_x86_64</code> (on Linux, <code>data_MelvorModLoader_linuxbsd_x86_64</code>). The <code>mods</code> folder can stay.</li>
   </ul><p class="muted">Source and older versions: <a href="https://github.com/${MOD_REPO}" target="_blank" rel="noopener">github.com/${MOD_REPO}</a>. Not affiliated with Games by Malcs.</p>`;
   return h;
 }
@@ -2252,7 +2255,11 @@ function pageMods() {
 // The save is decompressed (lib/brotli.js) and parsed (lib/savecore.js, the same parser the local tools use) right
 // here in the browser. Only the parts the wiki uses are kept, in localStorage, until "Forget my save".
 const SAVE_KEY = 'astrolabe.save';
-const SAVE_DIR = '%APPDATA%\\Games By Malcs\\Melvor Idle 2\\steam';
+const ON_LINUX = /Linux|X11/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent);
+const SAVE_DIR = ON_LINUX ? '~/.local/share/Games By Malcs/Melvor Idle 2/steam' : '%APPDATA%\\Games By Malcs\\Melvor Idle 2\\steam';
+const SAVE_ELSE = ON_LINUX
+  ? 'If the game runs through Proton, the folder is inside Steam instead: <code>~/.local/share/Steam/steamapps/compatdata</code>, then the game\'s number, then <code>pfx/drive_c/users/steamuser/AppData/Roaming/Games By Malcs/Melvor Idle 2/steam</code>. Flatpak Steam keeps it under <code>~/.var/app/com.valvesoftware.Steam</code>.'
+  : 'On Linux or Steam Deck the folder is <code>~/.local/share/Games By Malcs/Melvor Idle 2/steam</code>.';
 function applySave(x) {
   SAVE = x && x.v === 1 ? x : null;
   BANK = SAVE ? SAVE.bank : null; SKILLS = SAVE ? SAVE.skills : []; ASTRO = SAVE ? SAVE.astrology || {} : null;
@@ -2288,7 +2295,7 @@ function pageSave() {
   h += `<h3>${SAVE ? 'Loading it again' : 'How to load it'}</h3>
     <ol class="sv-steps">
       <li>Click <b>${SAVE ? 'Load a newer save' : 'Choose save file'}</b>.</li>
-      <li>In the file window, paste this into the address bar at the top and press Enter:<br><code id="svDir">${esc(SAVE_DIR)}</code> <button class="btn alt" id="svCopy" type="button">Copy</button></li>
+      <li>In the file window, ${ON_LINUX ? 'press Ctrl+L, paste this' : 'paste this into the address bar at the top'} and press Enter:<br><code id="svDir">${esc(SAVE_DIR)}</code> <button class="btn alt" id="svCopy" type="button">Copy</button><br><span class="sub">${SAVE_ELSE}</span></li>
       <li>Open the folder named with a long number (your Steam ID), then <b>saves</b>, and pick the <b>.sav</b> file. If there's more than one, take the newest.</li>
     </ol>
     <p>${SAVE ? '' : '<button class="btn" id="svPick" type="button">Choose save file</button> '}<span class="sub">You can also drop the file anywhere on this page.</span></p>

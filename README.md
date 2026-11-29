@@ -6,11 +6,15 @@ A local web app for Melvor Idle 2 that reads your own save and tells you what to
 
 Needs [Node.js](https://nodejs.org/) 20 or newer and the game installed.
 
-1. `Extract-Game-Data.cmd` copies the game's data out of `Melvor2.exe` (run again after game updates).
+1. `Extract-Game-Data.cmd` copies the game's data out of the game (run again after game updates).
 2. `Dump-Game-Assets.cmd` then `node unpack-assets.js` extract the game's images (optional, for icons).
 3. `Start-MI2-Tools.cmd` starts the app and opens it in your browser.
 
-Nothing is sent anywhere; it reads your save from `%APPDATA%\Games By Malcs` on your own machine.
+On Linux and Steam Deck, run the `.sh` versions instead (`sh Start-MI2-Tools.sh`). They work with the native game, Proton and Flatpak Steam. Fedora: `sudo dnf install nodejs`. Steam Deck: put the Linux `node` program from nodejs.org next to the scripts, or install Node in Desktop Mode. If the game or save isn't found, set `MI2_GAME_DIR` to the game folder or `MI2_USER_DIR` to the folder holding `steam/<id>/saves`.
+
+Nothing is sent anywhere; it reads your save on your own machine: `%APPDATA%\Games By Malcs\Melvor Idle 2` on Windows, `~/.local/share/Games By Malcs/Melvor Idle 2` on Linux (or inside the game's Proton prefix).
+
+`Build-App.cmd` (the single-file `Astrolabe.exe`) is Windows only.
 
 ## Sharing the tools
 

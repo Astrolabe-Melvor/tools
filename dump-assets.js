@@ -1,12 +1,14 @@
-// Copies the game's image files out of Melvor2.exe into data\assets-N.bin bundles (plus a list of every file
+// Copies the game's image files out of the game's pack into data\assets-N.bin bundles (plus a list of every file
 // in the pack), so the wiki can show item, monster and skill icons. Audio, fonts and scripts are skipped.
 // Bundle format: repeated [u32 name length][name][u32 data length][data].
 const fs = require('fs');
 const path = require('path');
 const { findGameExe, openPack } = require('./lib/gamedata');
+const { gameExeIn } = require('./lib/paths');
 
-const exe = process.argv[2] ? path.join(process.argv[2], 'Melvor2.exe') : findGameExe();
-if (!exe) { console.error('Could not find Melvor2.exe. Drag the game folder onto Dump-Game-Assets.cmd.'); process.exit(1); }
+const arg = process.argv[2];
+const exe = !arg ? findGameExe() : fs.existsSync(arg) && fs.statSync(arg).isFile() ? arg : gameExeIn(arg);
+if (!exe) { console.error('Could not find the game. Drag the game folder onto Dump-Game-Assets, pass it as an argument, or set MI2_GAME_DIR.'); process.exit(1); }
 console.log('Game:', exe);
 const pack = openPack(exe);
 const out = path.join(__dirname, 'data');

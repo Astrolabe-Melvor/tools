@@ -1,10 +1,13 @@
-// Copies the game's data file out of Melvor2.exe into mi2-tools\data\MelvorBase.json.
+// Copies the game's data file out of the game's pack into mi2-tools/data/MelvorBase.json.
+// Pass the game folder (or the program or .pck itself) to skip the search.
 const fs = require('fs');
 const path = require('path');
 const { findGameExe, readPackFile } = require('./lib/gamedata');
+const { gameExeIn } = require('./lib/paths');
 
-const exe = process.argv[2] ? path.join(process.argv[2], 'Melvor2.exe') : findGameExe();
-if (!exe) { console.error('Could not find Melvor2.exe. Drag the game folder onto this script.'); process.exit(1); }
+const arg = process.argv[2];
+const exe = !arg ? findGameExe() : fs.existsSync(arg) && fs.statSync(arg).isFile() ? arg : gameExeIn(arg);
+if (!exe) { console.error('Could not find the game. Drag the game folder onto this script, pass it as an argument, or set MI2_GAME_DIR.'); process.exit(1); }
 console.log('Game:', exe);
 const { bytes, checksumOk } = readPackFile(exe, 'Data/Packages/MelvorBase.json');
 const outDir = path.join(__dirname, 'data');

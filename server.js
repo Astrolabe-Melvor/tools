@@ -7,6 +7,7 @@ const path = require('path');
 const { exec } = require('child_process');
 const { readSave, findSave, XP_TABLE } = require('./lib/save');
 const { findGameExe, readPackFile } = require('./lib/gamedata');
+const { SAVE_HINT } = require('./lib/paths');
 const { buildCatalog, evaluate, evaluatePassive } = require('./lib/money');
 const { buildDb } = require('./lib/gamedb');
 const { enrichDb } = require('./lib/wikiextra');
@@ -33,7 +34,7 @@ const fixedSave = process.argv[2];
 let cache = { file: null, mtime: 0, data: null };
 function getSave() {
   const file = fixedSave || findSave();
-  if (!file) throw new Error('No Melvor Idle 2 save found under %APPDATA%\\Games By Malcs. Pass a .sav path as an argument.');
+  if (!file) throw new Error('No Melvor Idle 2 save found under ' + SAVE_HINT + '. Pass a .sav path as an argument, or set MI2_USER_DIR.');
   const mtime = fs.statSync(file).mtimeMs;
   if (cache.file !== file || cache.mtime !== mtime) {
     cache = { file, mtime, data: readSave(file) };
@@ -41,7 +42,7 @@ function getSave() {
   return cache.data;
 }
 
-// Game data: extracted from Melvor2.exe into data/MelvorBase.json, refreshed when the game updates.
+// Game data: extracted from the game's pack into data/MelvorBase.json, refreshed when the game updates.
 const DATA_FILE = path.join(__dirname, 'data', 'MelvorBase.json');
 let catalog = null;
 let spyglass = null;
@@ -50,7 +51,7 @@ function getCatalog() {
   const exe = findGameExe();
   const stale = !fs.existsSync(DATA_FILE) || (exe && fs.statSync(exe).mtimeMs > fs.statSync(DATA_FILE).mtimeMs);
   if (stale) {
-    if (!exe) throw new Error('No game data. Run Extract-Game-Data.cmd once.');
+    if (!exe) throw new Error('No game data, and the game wasn\'t found. Run Extract-Game-Data once, or set MI2_GAME_DIR.');
     const { bytes } = readPackFile(exe, 'Data/Packages/MelvorBase.json');
     fs.mkdirSync(path.dirname(DATA_FILE), { recursive: true });
     fs.writeFileSync(DATA_FILE, bytes);
@@ -314,7 +315,7 @@ function courseInbox() {
   const exe = findGameExe();
   if (!exe) throw new Error("Couldn't find the game. Launch it once so the tools can find its folder.");
   const course = path.join(path.dirname(exe), 'mods', 'Course');
-  if (!fs.existsSync(course)) throw new Error("Course isn't installed (no mods\\Course folder next to Melvor2.exe).");
+  if (!fs.existsSync(course)) throw new Error("Course isn't installed (no mods" + path.sep + "Course folder in the game's folder).");
   const inbox = path.join(course, 'inbox');
   fs.mkdirSync(inbox, { recursive: true });
   return inbox;
@@ -497,5 +498,9 @@ http.createServer(async (req, res) => {
   console.log(`Astrolabe Tools running at ${link}`);
   try { console.log('Reading save:', fixedSave || findSave()); } catch {}
   console.log('Leave this window open. Close it to stop.');
-  if (process.platform === 'win32' && !process.env.MI2_NO_OPEN) exec(`start "" ${link}`);
+  if (!process.env.MI2_NO_OPEN) {
+    if (process.platform === 'win32') exec(`start "" ${link}`);
+    else if (process.platform === 'darwin') exec(`open ${link}`);
+    else exec(`xdg-open ${link}`, () => {});   // no desktop (Steam Deck game mode, SSH): the link above still works
+  }
 });
