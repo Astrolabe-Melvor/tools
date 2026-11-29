@@ -1487,18 +1487,58 @@ function itemPlanHtml(id, qty, compact) {
 // A Course share code ("CRS1:" + base64 JSON) for a plan: level-ups first ("train the skill the fastest way"),
 // then each action, ingredients before what they make, each until it has made the amount the plan needs.
 function courseCode(p) {
-  const steps = [], byAction = {};
-  for (const [sk, l] of Object.entries(p.levels || {})) steps.push({ a: `${sk}:*best`, g: 'Level', n: l, s: sk });
+  const steps = [];
+  planSteps(p, steps, {}, {});
+  if (!steps.some(x => x.g !== 'Level')) return '';
+  return shareCode(steps);
+}
+// A rate's id as Course names the action: "Skill:Target", with an agility path as its area.
+function courseAct(id) {
+  const [sk, t, path] = id.split(':');
+  return path ? { a: `${sk}:${t}`, area: path } : { a: id };
+}
+const shareCode = steps => 'CRS1:' + btoa(unescape(encodeURIComponent(JSON.stringify({ lanes: 1, loop: false, steps }))));
+// An item plan's steps: its level-ups ("train the skill the fastest way", once per skill unless a higher level is
+// needed), then each action and shop purchase, ingredients before what they make. skip: a skill not to train here.
+function planSteps(p, steps, byAction, trained, skip) {
+  for (const [sk, l] of Object.entries(p.levels || {})) {
+    if (sk === skip || (trained[sk] || 0) >= l) continue;
+    trained[sk] = l;
+    steps.push({ a: `${sk}:*best`, g: 'Level', n: l, s: sk });
+  }
   (function walk(n) {
     for (const c of n.children || []) walk(c);
     const src = n.src;
-    if (!src || src.kind !== 'action' || src.r.combat || !(n.need > 0)) return;
+    if (!src || !(n.need > 0)) return;
+    if (src.kind === 'shop') {
+      // Course buys packs until the bank holds this many: what you have now plus what the plan needs.
+      const k = src.e.key;
+      if (byAction[k]) { byAction[k].n += Math.ceil(n.need); return; }
+      steps.push(byAction[k] = { a: `*shop:${k.split(':').pop()}`, g: 'BankCount', n: Math.ceil(n.need + owned(n.id)), i: n.id });
+      return;
+    }
+    if (src.kind !== 'action' || src.r.combat) return;
     const k = src.r.id;
     if (byAction[k]) { byAction[k].n += Math.ceil(n.need); return; }
-    steps.push(byAction[k] = { a: k, g: 'MoreItems', n: Math.ceil(n.need), i: n.id });
+    steps.push(byAction[k] = { ...courseAct(k), g: 'MoreItems', n: Math.ceil(n.need), i: n.id });
   })(p);
-  if (!steps.some(x => x.g === 'MoreItems')) return '';
-  return 'CRS1:' + btoa(unescape(encodeURIComponent(JSON.stringify({ lanes: 1, loop: false, steps }))));
+}
+// Items a level segment uses: per hour of the action itself, over the time the action runs (XP to go over its own
+// XP per hour), not over the segment's time with gathering counted in.
+const segNeeds = s => s.r.in.map(([j, n]) => [j, Math.ceil(n * s.xpNeeded / s.r.xp)]);
+// A level plan as Course steps, segment by segment: gather what the segment uses (with chain on), then do the
+// segment's action until its last level. Anything the plan couldn't cover ends with "train the fastest way".
+function levelCourseCode(skill, to, p, chain, L) {
+  const steps = [], trained = {};
+  for (const s of p.segs) {
+    if (chain && s.r.in.length) {
+      const byAction = {};
+      for (const [j, n] of segNeeds(s)) planSteps(planItem(j, n, L, 1), steps, byAction, trained, skill);
+    }
+    steps.push({ ...courseAct(s.r.id), g: 'Level', n: s.to, s: skill });
+  }
+  if (!p.segs.length || p.stuck) steps.push({ a: `${skill}:*best`, g: 'Level', n: to, s: skill });
+  return shareCode(steps);
 }
 // "Send to Course" (local tools only) drops the code in the mod's inbox; Course adds the steps within a few seconds.
 function courseButtons(code, label) {
@@ -1536,10 +1576,10 @@ function levelPlanHtml(skill, to, from, Lx) {
   const p = levelPlan(skill, from, to, L, chain);
   if (to <= from) return `<p class="good">Already level ${from}.</p>`;
   const gl = p.gate ? `<p class="mine">First ${gateText(p.gate)} (${hrs(p.gateH)}, included). It opens better ${esc(skill)} actions.</p>` : '';
-  const code = 'CRS1:' + btoa(unescape(encodeURIComponent(JSON.stringify({ lanes: 1, loop: false, steps: [{ a: `${skill}:*best`, g: 'Level', n: to, s: skill }] }))));
+  const code = levelCourseCode(skill, to, p, chain, L);
   return gl + `<p><b>${skillIcon(skill)}${esc(skill)} ${from} → ${to}: ${hrs(p.hours)}</b>${chain ? ' <span class="sub">including gathering ingredients</span>' : ''}${p.stuck ? ` <span class="bad">(no action available at level ${p.stuck})</span>` : ''}</p>
     <table class="wide"><tr><th>Levels</th><th>Do this</th><th class="num">XP/hr</th><th class="num">Time</th><th>Needs</th></tr>${p.segs.map(s => { const rk = Object.keys(DB.records).find(k => DB.records[k].id === s.r.id.split(':').slice(1).join(':') && DB.records[k].o === skill);
-      return `<tr><td class="num">${s.from} → ${s.to}</td><td>${rk ? link(rk) : esc(s.r.name)}${s.r.area ? `<div class="sub">${esc(s.r.area)}</div>` : ''}</td><td class="num">${fmt(Math.round(s.xph))}${chain && s.r.in.length && Math.round(s.xph) !== Math.round(s.r.xp) ? `<div class="sub">${fmt(Math.round(s.r.xp))} if ingredients are ready</div>` : ''}</td><td class="num">${hrs(s.hours)}</td><td class="sub">${s.r.in.map(([j, n]) => `${fmt(Math.round(n * s.hours))} ${link(itemKey(j))}`).join(', ')}${s.r.needs.length ? ' · equip ' + esc(s.r.needs.join(', ')) : ''}</td></tr>`; }).join('')}</table>` + courseButtons(code, `${skill} to ${to}`);
+      return `<tr><td class="num">${s.from} → ${s.to}</td><td>${rk ? link(rk) : esc(s.r.name)}${s.r.area ? `<div class="sub">${esc(s.r.area)}</div>` : ''}</td><td class="num">${fmt(Math.round(s.xph))}${chain && s.r.in.length && Math.round(s.xph) !== Math.round(s.r.xp) ? `<div class="sub">${fmt(Math.round(s.r.xp))} if ingredients are ready</div>` : ''}</td><td class="num">${hrs(s.hours)}</td><td class="sub">${segNeeds(s).map(([j, n]) => `${fmt(n)} ${link(itemKey(j))}`).join(', ')}${s.r.needs.length ? ' · equip ' + esc(s.r.needs.join(', ')) : ''}</td></tr>`; }).join('')}</table>` + courseButtons(code, `${skill} to ${to}`);
 }
 function wirePlan() {
   const go = () => { const n = $('planItem').value.trim().toLowerCase(); const r = Object.values(DB.records).find(r => r.t === 'Item' && r.n.toLowerCase() === n) || Object.values(DB.records).find(r => r.t === 'Item' && r.n.toLowerCase().includes(n)); if (r) location.hash = `#/plan/item/${r.id}/${Math.max(1, +$('planQty').value || 1)}`; };
