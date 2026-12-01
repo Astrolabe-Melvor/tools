@@ -424,7 +424,9 @@ function levelReq(rec, skill) {
 
 // ---------- item relation tables ----------
 const qty = e => e.min == null ? '' : e.min === e.max ? fmt(e.min) : `${fmt(e.min)}-${fmt(e.max)}`;
-const odds = e => [e.share != null ? pct(e.share) : '', e.chance != null && e.chance !== 1 ? pct(e.chance) : ''].filter(Boolean).join(' × ');
+// Chance per action: share of a weighted table x how often that table rolls x the item's own chance.
+const dropP = e => (e.share ?? 1) * (e.roll ?? 1) * (e.chance ?? 1);
+const odds = e => e.share == null && (e.chance == null || e.chance === 1) ? '' : pct(dropP(e));
 function relTable(list, cols) {
   if (!list?.length) return '<p class="muted">None.</p>';
   const rows = [...list].sort((a, b) => (R(a.from)?.t || '').localeCompare(R(b.from)?.t || '') || (R(a.from)?.n || '').localeCompare(R(b.from)?.n || ''));
@@ -1287,7 +1289,7 @@ function extraSources() {
   for (const [id, rel] of Object.entries(DB.itemRel)) for (const e of rel.sources) {
     const from = R(e.from);
     if (from?.t === 'Item' && (e.path === 'Opened' || e.path.startsWith('Capabilities'))) {
-      const avg = ((e.min ?? 1) + (e.max ?? e.min ?? 1)) / 2 * (e.share ?? 1) * (e.chance ?? 1);
+      const avg = ((e.min ?? 1) + (e.max ?? e.min ?? 1)) / 2 * dropP(e);
       if (avg > 0) ex.push({ kind: 'open', key: e.from, item: id, qty: avg, inputs: [[from.id, 1]] });
     }
   }
@@ -1454,7 +1456,7 @@ function srcText(s) {
   return '';
 }
 function dropSources(id, need) {
-  return (DB.itemRel[id]?.sources || []).filter(e => e.from.startsWith('Enemy:')).map(e => { const per = ((e.min ?? 1) + (e.max ?? e.min ?? 1)) / 2 * (e.share ?? 1) * (e.chance ?? 1); return { k: e.from, kills: per > 0 ? Math.ceil(need / per) : Infinity }; }).sort((a, b) => a.kills - b.kills);
+  return (DB.itemRel[id]?.sources || []).filter(e => e.from.startsWith('Enemy:')).map(e => { const per = ((e.min ?? 1) + (e.max ?? e.min ?? 1)) / 2 * dropP(e); return { k: e.from, kills: per > 0 ? Math.ceil(need / per) : Infinity }; }).sort((a, b) => a.kills - b.kills);
 }
 function planTree(n, depth = 0) {
   const name = link(itemKey(n.id));
