@@ -47,6 +47,10 @@ fs.mkdirSync(out, { recursive: true });
   console.log(`  changes.json ${history.length ? `${history.length} update(s), latest ${history[0].from} -> ${history[0].to}: +${history[0].add.length} -${history[0].rem.length} ~${history[0].chg.length}` : 'no changes recorded yet'}`);
 }
 fs.writeFileSync(path.join(out, 'index.html'), html);
+// A real directory entry works on GitHub Pages without rewrite rules. Keep the
+// app and all its relative data/image requests at the site's root.
+fs.mkdirSync(path.join(out, 'search'), { recursive: true });
+fs.copyFileSync(path.join(__dirname, 'public', 'search.html'), path.join(out, 'search', 'index.html'));
 fs.writeFileSync(path.join(out, 'wiki.json'), JSON.stringify(db));
 // combat.js: the combat formulas, shared with the local tools, for the wiki's calculator.
 fs.copyFileSync(path.join(__dirname, 'lib', 'combat.js'), path.join(out, 'combat.js'));

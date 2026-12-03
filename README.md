@@ -39,3 +39,23 @@ MIT. Not affiliated with Games by Malcs or Jagex. No game files are included.
 `Build-App.cmd` makes `dist\Astrolabe.exe`, the tools as a single file to double-click (no Node install needed). It keeps the game data and icons in `astrolabe-data\` next to itself and copies the icons from your game on first start.
 
 The tools also have Bank cleanup (what's safe to sell, sent to Course as sell steps), Goals (progress and an ETA at your recent pace) and History (charts from Logbook's half-hourly records).
+
+## Shareable wiki search
+
+Open `https://astrolabe-melvor.github.io/search/?q=<URL-encoded query>`.
+The link uses the same name, ID, skill, stat and typo matching as the search box.
+Exactly one result opens its canonical page; multiple or zero results show the
+existing results page. An empty query opens search with a prompt. Ordinary typing
+still shows suggestions without navigating. Results pages remain shareable via
+their `#/search/...` address, and reloading a resolved link keeps its current page.
+
+Raycast Quicklink template (the placeholder URL-encodes its argument):
+
+```text
+https://astrolabe-melvor.github.io/search/?q={Query}
+```
+
+The source lives in this repository (`public/wiki.html`, `public/search.html` and
+`build-wiki.js`); `Publish-Wiki.cmd` builds it into the separate
+`Astrolabe-Melvor/astrolabe-melvor.github.io` Pages repository. Publishing a new
+wiki build is required before the new `/search/` links work on the live site.
