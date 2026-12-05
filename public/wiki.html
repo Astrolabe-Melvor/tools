@@ -865,7 +865,7 @@ async function init() {
     if (!s.error) { BANK = {}; for (const t of s.bank.tabs) for (const i of t.items) BANK[i.id] = (BANK[i.id] || 0) + i.count; SKILLS = s.skills; ASTRO = s.astrology || {}; }
   } catch {}
   else applySave(store.get(SAVE_KEY, null));
-  $('foot').innerHTML = `Unofficial fan wiki for Melvor Idle 2${DB.gameVersion ? ' ' + esc(DB.gameVersion) : ''}. Not affiliated with Games By Malcs. Data is read from the game's files${DB.built ? ', built ' + esc(DB.built) : ''}; rates are calculated, not official.`;
+  $('foot').innerHTML = `Unofficial fan wiki for Melvor Idle 2${DB.gameVersion ? ' ' + esc(DB.gameVersion) : ''}. Not affiliated with Games By Malcs. Data is read from the game's files${DB.built ? ', built ' + esc(DB.built) : ''}; rates are calculated, not official. Made by Elocrypt. Free to use; if it helps you, you can <a href="https://ko-fi.com/elo" target="_blank" rel="noopener">leave a tip on Ko-fi</a>.`;
   buildSide();
   $('menuBtn').onclick = () => document.body.classList.toggle('menu');
   window.onhashchange = () => route();

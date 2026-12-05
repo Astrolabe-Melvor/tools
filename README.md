@@ -32,6 +32,10 @@ Visitors can load their own save on the wiki's Your save page: `lib/brotli.js` d
 
 The wiki has a combat calculator (`lib/combat.js`, the same formulas as the tools, run in the browser), gear compare, an Astrology map, hover cards and stat search. Each publish compares the new game data against the last published `wiki.json` and adds an entry to `changes.json`, shown on the wiki's Game changes page.
 
+## Support
+
+Astrolabe is free. If it saves you time and you want to chip in, you can tip on [Ko-fi](https://ko-fi.com/elo). Bug reports and Nexus endorsements help too.
+
 ## License
 
 MIT. Not affiliated with Games by Malcs or Jagex. No game files are included.
