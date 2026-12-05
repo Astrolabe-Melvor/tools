@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Search | Astrolabe Wiki</title>
+<p>Opening <a href="../#/search/">Astrolabe search</a>…</p>
+<script>
+  const target = new URL('../', location.href);
+  // URLSearchParams decodes and re-encodes Unicode and reserved characters once.
+  target.searchParams.set('q', new URL(location.href).searchParams.get('q') || '');
+  target.hash = location.hash;
+  location.replace(target.href);
+</script>
+</html>

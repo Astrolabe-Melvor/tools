@@ -860,6 +860,7 @@ async function init() {
   for (const r of Object.values(DB.records)) if (/SkillNavigationOption$/.test(r.t) && r.d.Entity && r.d.Icon) DB.skillIcons[bare(r.d.Entity)] = r.d.Icon;
   for (const [k, r] of Object.entries(DB.records)) (DB.byId[r.id] ||= []).push(k);
   buildIndex();
+  openQueryLink();
   if (!STATIC) try {
     const s = await fetch('/api/save').then(r => r.json());
     if (!s.error) { BANK = {}; for (const t of s.bank.tabs) for (const i of t.items) BANK[i.id] = (BANK[i.id] || 0) + i.count; SKILLS = s.skills; ASTRO = s.astrology || {}; }
@@ -1852,6 +1853,19 @@ const clip = (t, n) => t.length > n ? t.slice(0, n - 1).trim() + '...' : t;
 const hitIcon = x => x.icon || (x.k ? recIcon(x.k) : '');
 const ONE = { Enemy: 'Monster', ShopPurchase: 'Shop purchase', CombatArea: 'Combat area', AstrologyNode: 'Astrology node', AstrologyConstellation: 'Constellation' };
 const hitType = x => x.t === 'Page' ? 'Page' : x.t === 'Skill' ? 'Skill' : esc(ONE[x.t] || words(x.t)) + (x.o ? ', ' + esc(x.o) : '');
+// Resolve an explicit query link once, after the index loads. Typing and hash
+// navigation never call this; consume q so reload/back cannot redirect again.
+function openQueryLink() {
+  const url = new URL(location.href);
+  if (!url.searchParams.has('q')) return;
+  const q = url.searchParams.get('q').trim();
+  url.searchParams.delete('q');
+  if (!url.hash || url.hash === '#') {
+    const hits = searchHits(q);
+    url.hash = hits.length === 1 ? hits[0].x.href : '#/search/' + encodeURIComponent(q);
+  }
+  history.replaceState(null, '', url);
+}
 function search(q) {
   q = q.trim();
   if (!q) { $('results').hidden = true; return; }
@@ -1880,7 +1894,7 @@ function pageSearch(arg) {
   setTimeout(() => { $('q').value = q; }, 0);
   return `<h2>Search: ${esc(q)}</h2><p class="lead">${hits.length.toLocaleString()} results. Names match first, then IDs and skills, then stats and bonuses: search "stealth", "double chance" or "fire damage" to find gear and upgrades by what they do.</p>` +
     `<div class="chips">${SEARCH_GROUPS.filter(([k]) => k === 'all' || counts[k]).map(([k, l]) => `<a href="#/search/${encodeURIComponent(q)}${k === 'all' ? '' : '/~' + k}" class="${k === grp ? 'on' : ''}">${l} <span class="sub">${k === 'all' ? hits.length : counts[k]}</span></a>`).join('')}</div>` +
-    (list.length ? `<table class="wide"><thead><tr><th>Result</th><th>Matched</th></tr></thead><tbody>${list.map(h => `<tr><td><a href="${h.x.href}">${hitIcon(h.x)}${esc(h.x.n)}</a><div class="sub">${hitType(h.x)}</div></td><td class="sub">${h.why === 'stat' ? esc(clip(statMatch(h.x, q), 90)) : h.why === 'typo' ? 'similar spelling' : ''}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">Nothing matches. Check the spelling, use fewer words, or search a stat or skill name.</p>') +
+    (!q.trim() ? '<p class="muted">Enter a name, skill or stat in the search box above.</p>' : list.length ? `<table class="wide"><thead><tr><th>Result</th><th>Matched</th></tr></thead><tbody>${list.map(h => `<tr><td><a href="${h.x.href}">${hitIcon(h.x)}${esc(h.x.n)}</a><div class="sub">${hitType(h.x)}</div></td><td class="sub">${h.why === 'stat' ? esc(clip(statMatch(h.x, q), 90)) : h.why === 'typo' ? 'similar spelling' : ''}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">Nothing matches. Check the spelling, use fewer words, or search a stat or skill name.</p>') +
     (hits.length > list.length && grp === 'all' ? `<p class="note">Showing the first ${list.length}. Pick a group above to narrow it down.</p>` : '');
 }
 
