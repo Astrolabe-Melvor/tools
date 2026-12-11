@@ -2265,13 +2265,14 @@ function pageChanges(arg) {
 const MOD_REPO = 'Astrolabe-Melvor/loader';
 const MODS = [
   ['Loader', 'F1', 'Runs the mods. Adds the Mods menu: each mod\'s window and key, update check and bug reports. Already using Melvor Mod Loader? Keep it; the mods run on either.'],
-  ['Course', 'F6', 'Queue actions one after another: cut 500 logs, then burn them, then fight until level 40. Plans whole items, takes codes from this wiki\'s planner, saves and shares queues, runs slayer tasks and thieving food, and keeps going while the game is closed. A Queue button on every skill page, and a tour of every tab.'],
+  ['Course', 'F6', 'Queue actions one after another: cut 500 logs, then burn them, then fight until level 40. Plans whole items, takes codes from this wiki\'s planner, saves and shares queues, runs slayer tasks, Mastery Guild tasks and thieving food, and keeps going while the game is closed. A Queue button on every skill page, and a tour of every tab.'],
   ['Logbook', 'F7', 'XP, items and gold gained this session, with rates per hour, rare drops and past sessions.'],
   ['Beacon', 'F8', 'Sounds, notes, taskbar flash or Discord messages when something needs you: level ups, pets, low food, a full bank, idling.'],
   ['Hold', 'F9', 'What your bank is worth. Sells what you don\'t need by your rules, buries and opens in one click, and buys shop upgrades when you can afford them.'],
   ['Spyglass', 'F10', 'Look up any item in game: where it comes from, what it is for, and plan it in Course.'],
   ['Anchor', 'F4', 'Save backups on a timer and before risky changes; restore any of them.'],
   ['Deckhand', 'F3', 'Ranching petting and repairs, keeping the grain mill running, and farming warnings.'],
+  ['Chart', 'F2', 'A combat simulator using the game\'s own combat on a hidden copy of you: every fight ranked per hour with slayer tasks, setups compared, and the best gear, prayers and potions for a fight or a drop, with the upgrades worth getting.'],
 ];
 let RELEASE = null;
 function loadRelease() {
@@ -2291,7 +2292,7 @@ function pageMods() {
   const allWin = zip('All'), allLinux = zip('All-Linux');
   const all = (ON_LINUX && allLinux) || allWin;
   const other = all === allLinux ? allWin : allLinux;
-  let h = `<h2>Mods</h2><p class="lead">Astrolabe's own mods for Melvor Idle 2: a queue for your actions, session stats, alerts, bank rules, item lookup and save backups, all in windows drawn like the game's own. Unofficial; no game files are changed.</p>`;
+  let h = `<h2>Mods</h2><p class="lead">Astrolabe's own mods for Melvor Idle 2: a queue for your actions, session stats, alerts, bank rules, item lookup, save backups and a combat simulator, all in windows drawn like the game's own. Unofficial; no game files are changed.</p>`;
   if (RELEASE === 'loading') h += '<p class="muted">Looking up the newest release...</p>';
   else if (!all) h += `<p>Download from <a href="${page}" target="_blank" rel="noopener">the release page on GitHub</a> or <a href="https://www.nexusmods.com/melvoridle2/mods/55" target="_blank" rel="noopener">Nexus Mods</a>.</p>`;
   else h += `<p class="course-send"><a class="btn" href="${esc(all.browser_download_url)}">Download everything${all === allLinux ? ' for Linux' : ''}${mb(all)}</a>${other ? ` <a href="${esc(other.browser_download_url)}">${other === allLinux ? 'Linux version' : 'Windows version'}</a>` : ''} <span class="muted">${esc(RELEASE.tag_name || '')}, ${esc((RELEASE.published_at || '').slice(0, 10))}. <a href="${page}" target="_blank" rel="noopener">Release notes</a>. Also on <a href="https://www.nexusmods.com/melvoridle2/mods/55" target="_blank" rel="noopener">Nexus Mods</a>.</span></p>`;
