@@ -7,7 +7,7 @@
   const verFile = __path.join(__base, 'app-version.txt');
   const ver = sea.isSea() ? sea.getAsset('version.txt', 'utf8') : '';
   if (ver && (!__fs.existsSync(verFile) || __fs.readFileSync(verFile, 'utf8') !== ver)) {
-    for (const rel of ['public/index.html', 'public/wiki.html', 'lib/combat.js', 'docs/mechanics.md']) {
+    for (const rel of ['public/index.html', 'public/wiki.html', 'lib/combat.js']) {
       try { put(rel, Buffer.from(sea.getAsset(rel))); } catch {}
     }
     put('app-version.txt', ver);

@@ -4,9 +4,11 @@ A local web app for Melvor Idle 2 that reads your own save and tells you what to
 
 ## Use
 
-Needs [Node.js](https://nodejs.org/) 20 or newer and the game installed.
+**Windows:** download `Astrolabe.exe` from the [latest release](https://github.com/Astrolabe-Melvor/tools/releases/latest) and double-click it. Nothing to install: it reads the game's data and your save itself, keeps what it needs in `astrolabe-data\` next to itself, and opens in your browser. The exe isn't signed, so Windows may say it protected your PC: **More info** > **Run anyway**. Rather not run an exe? The release's `AstrolabeTools-<date>.zip` is the same tools as scripts with Node included: unzip it anywhere and double-click `Start-MI2-Tools.cmd`.
 
-1. `Extract-Game-Data.cmd` copies the game's data out of the game (run again after game updates).
+**From this repository** (or on Linux and Steam Deck, from the zip): needs [Node.js](https://nodejs.org/) 20 or newer and the game installed.
+
+1. `Extract-Game-Data.cmd` copies the game's data out of the game (run again after game updates; the app also does it on start when the game updated).
 2. `Dump-Game-Assets.cmd` then `node unpack-assets.js` extract the game's images (optional, for icons).
 3. `Start-MI2-Tools.cmd` starts the app and opens it in your browser.
 
@@ -18,11 +20,11 @@ Nothing is sent anywhere; it reads your save on your own machine: `%APPDATA%\Gam
 
 ## Sharing the tools
 
-`Package.cmd` builds `dist\AstrolabeTools-<date>.zip` with a copy of `node.exe` inside, so people can unzip and run `Start-MI2-Tools.cmd` without installing Node.
+`Package.cmd` builds `dist\AstrolabeTools-<date>.zip` with a copy of `node.exe` inside, so people can unzip and run `Start-MI2-Tools.cmd` without installing Node. `Release.cmd` builds that zip and `Astrolabe.exe` and uploads both to a GitHub release named for the date (needs the [gh CLI](https://cli.github.com), logged in), with `RELEASE-NOTES.md` as the release text.
 
 ## With the Course mod
 
-While the tools run, the in-game Course planner reads `http://127.0.0.1:5320/api/plan`: the same action rates as the wiki, but with your gear, upgrades and mastery. Without the tools it uses the wiki's `plan.json`.
+While the tools run, the in-game Course planner reads `http://127.0.0.1:5320/api/plan`: the same action rates as the wiki, but with your gear, upgrades and mastery. Without the tools it uses the wiki's `plan.json`. Since Course 0.16.1, Course works out your rates for Smithing, Crafting, Fletching, Runecrafting, Beastcrafting and Cooking from the game itself, so the tools add your own rates for the other skills.
 
 ## Publishing the wiki
 

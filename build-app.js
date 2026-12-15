@@ -39,7 +39,7 @@ fs.writeFileSync(path.join(work, 'astrolabe.js'), bundle);
 
 // ---- 2. assets: the pages and files the server reads from disk ----
 const assets = {};
-for (const f of ['public/index.html', 'public/wiki.html', 'lib/combat.js', 'docs/mechanics.md']) if (fs.existsSync(path.join(root, f))) assets[f] = path.join(root, f);
+for (const f of ['public/index.html', 'public/wiki.html', 'lib/combat.js']) if (fs.existsSync(path.join(root, f))) assets[f] = path.join(root, f);
 const version = new Date().toISOString().slice(0, 10).replace(/-/g, '.');
 fs.writeFileSync(path.join(work, 'version.txt'), version);
 assets['version.txt'] = path.join(work, 'version.txt');

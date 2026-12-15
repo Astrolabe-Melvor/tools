@@ -9,8 +9,8 @@ if exist "%OUT%" rmdir /s /q "%OUT%"
 mkdir "%OUT%"
 
 robocopy "%~dp0." "%OUT%" /E /NFL /NDL /NJH /NJS /NP ^
-  /XD data dist node_modules .git .vs ^
-  /XF autopilot* Autopilot* *.log Package.cmd Publish-Wiki.cmd Zip.ps1 >nul
+  /XD data dist docs node_modules .git .vs ^
+  /XF autopilot* Autopilot* *.log Package.cmd Release.cmd RELEASE-NOTES.md Publish-Wiki.cmd Zip.ps1 >nul
 
 for /f "delims=" %%N in ('where node 2^>nul') do if not defined NODEEXE set "NODEEXE=%%N"
 if defined NODEEXE (copy /y "%NODEEXE%" "%OUT%\node.exe" >nul) else (echo node.exe not found: the zip will need Node installed.)
