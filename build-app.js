@@ -40,7 +40,9 @@ fs.writeFileSync(path.join(work, 'astrolabe.js'), bundle);
 // ---- 2. assets: the pages and files the server reads from disk ----
 const assets = {};
 for (const f of ['public/index.html', 'public/wiki.html', 'lib/combat.js']) if (fs.existsSync(path.join(root, f))) assets[f] = path.join(root, f);
-const version = new Date().toISOString().slice(0, 10).replace(/-/g, '.');
+// Local date, like Package.cmd's zip name and Release.cmd's tag (toISOString is UTC, a day ahead in the evening in the US).
+const now = new Date();
+const version = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')}`;
 fs.writeFileSync(path.join(work, 'version.txt'), version);
 assets['version.txt'] = path.join(work, 'version.txt');
 fs.writeFileSync(path.join(work, 'sea-config.json'), JSON.stringify({
