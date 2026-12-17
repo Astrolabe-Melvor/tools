@@ -324,7 +324,13 @@ function readBody(req, limit = 200_000) {
   return new Promise((ok, fail) => { let b = ''; req.on('data', c => { b += c; if (b.length > limit) { fail(new Error('Too large')); req.destroy(); } }); req.on('end', () => ok(b)); req.on('error', fail); });
 }
 
+// The names this server answers to. A web page that points its own domain at 127.0.0.1 (DNS rebinding) reaches us
+// with its own name in Host, and would otherwise read the save and the rest of /api like a page of ours.
+const HOSTS = new Set([`127.0.0.1:${PORT}`, `localhost:${PORT}`, `[::1]:${PORT}`]);
+
 http.createServer(async (req, res) => {
+  const host = String(req.headers.host || '').toLowerCase();
+  if (host && !HOSTS.has(host)) { res.writeHead(421, { 'Content-Type': 'text/plain' }); res.end('Open Astrolabe Tools at http://127.0.0.1:' + PORT); return; }
   const url = new URL(req.url, 'http://localhost');
   // Writes need our own header: a web page elsewhere can't add it without the browser asking first, and we never allow that.
   if (url.pathname === '/api/course/send') {
