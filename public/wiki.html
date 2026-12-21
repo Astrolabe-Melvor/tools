@@ -604,19 +604,24 @@ function pageEnemy(k) {
 
 // ---------- Personal layer (only when Astrolabe Tools is reading your save) ----------
 // Pages never read the save themselves: these panels come from the money and combat APIs.
-let MONEY = null, COMBAT = null, personalLoading = false;
+// The public wiki has no such APIs (a save loaded there gives levels and bank, not these), so it shows no panel.
+// A failed or refused answer is kept, so the page says why instead of waiting for ever.
+let MONEY = null, COMBAT = null, personalLoading = false, personalTried = false, moneyFailed = '', combatFailed = '';
 async function loadPersonal() {
-  if (personalLoading || MONEY) return;
+  if (STATIC || personalLoading || personalTried) return;
   personalLoading = true;
-  try {
-    const [m, c] = await Promise.all([fetch('/api/money?hours=8').then(r => r.json()), fetch('/api/combat').then(r => r.json())]);
-    if (!m.error) MONEY = m.results;
-    if (!c.error) COMBAT = c;
-    route(true);
-  } catch {}
+  const get = url => fetch(url).then(r => r.ok ? r.json() : { error: `Astrolabe Tools answered ${r.status}` }).catch(() => ({ error: 'Astrolabe Tools did not answer' }));
+  const [m, c] = await Promise.all([get('/api/money?hours=8'), get('/api/combat')]);
+  if (m.error) moneyFailed = String(m.error); else MONEY = m.results;
+  if (c.error) combatFailed = String(c.error); else COMBAT = c;
+  personalLoading = false;
+  personalTried = true;
+  route(true);
 }
 function personalItem(id) {
   if (!BANK) return '';
+  if (STATIC) return `<div class="mine muted">Your best ways to get this, from your own gear and rates, are on this page in <a href="#/mods">Astrolabe Tools</a>.</div>`;
+  if (moneyFailed) return `<div class="mine muted">Couldn't work out your best ways to get this item: ${esc(moneyFailed)}.</div>`;
   if (!MONEY) { loadPersonal(); return '<div class="mine muted">Working out your best ways to get this item...</div>'; }
   const rows = MONEY.map(m => ({ m, o: m.outputs.find(o => o.id === id) })).filter(x => x.o && x.o.perHour > 0 && x.m.unlocked && !x.m.notes.includes('quest only'))
     .sort((a, b) => b.o.perHour - a.o.perHour).slice(0, 8);
@@ -626,6 +631,8 @@ function personalItem(id) {
 }
 function personalEnemy(id) {
   if (!BANK) return '';
+  if (STATIC) return `<div class="mine muted">How this fight goes with your own loadout is on this page in <a href="#/mods">Astrolabe Tools</a>.</div>`;
+  if (combatFailed) return `<div class="mine muted">Couldn't simulate this fight with your loadout: ${esc(combatFailed)}.</div>`;
   if (!COMBAT) { loadPersonal(); return '<div class="mine muted">Simulating this fight with your loadout...</div>'; }
   const rows = (COMBAT.rows || []).filter(x => x.enemy === id);
   if (!rows.length) return '';
@@ -1479,7 +1486,10 @@ function itemPlanHtml(id, qty, compact) {
   const lvls = Object.entries(p.levels);
   const lvH = lvls.reduce((s, [sk, l]) => s + levelHours(sk, lvOf(L, sk), l, L), 0);
   const total = p.hours + lvH;
-  let h = `<div class="plan"><p><b>Estimated time: ${hrs(total)}</b>${lvH ? ` <span class="sub">(${hrs(lvH)} of leveling + ${hrs(p.hours)} of gathering and making)</span>` : ''}</p>`;
+  // A part with no timed route (a monster drop, say) adds time the plan can't count: say so instead of "< 1 min".
+  const untimed = (n => { const walk = x => !x.src || x.children.some(walk); return walk(n); })(p);
+  const est = !untimed ? hrs(total) : total >= 1 / 60 ? `at least ${hrs(total)}, plus what can't be timed below` : `can't be timed (see below)`;
+  let h = `<div class="plan"><p><b>Estimated time: ${est}</b>${lvH ? ` <span class="sub">(${hrs(lvH)} of leveling + ${hrs(p.hours)} of gathering and making)</span>` : ''}</p>`;
   if (lvls.length) h += `<p>Levels needed first: ${lvls.map(([sk, l]) => `<a href="#/plan/skill/${sk}/${l}">${skillIcon(sk)}${sk} ${lvOf(L, sk)} → ${l}</a> <span class="sub">(${hrs(levelHours(sk, lvOf(L, sk), l, L))})</span>`).join(', ')}</p>`;
   h += `<ul class="ptree">${planTree(p)}</ul>`;
   const code = courseCode(p);

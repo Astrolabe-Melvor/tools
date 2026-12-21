@@ -24,7 +24,7 @@ Nothing is sent anywhere; it reads your save on your own machine: `%APPDATA%\Gam
 
 ## With the Course mod
 
-While the tools run, the in-game Course planner reads `http://127.0.0.1:5320/api/plan`: the same action rates as the wiki, but with your gear, upgrades and mastery. Without the tools it uses the wiki's `plan.json`. Since Course 0.16.1, Course works out your rates for Smithing, Crafting, Fletching, Runecrafting, Beastcrafting and Cooking from the game itself, so the tools add your own rates for the other skills.
+While the tools run, the in-game Course planner reads `http://127.0.0.1:5320/api/plan`: the same action rates as the wiki, but with your gear, upgrades and mastery. Without the tools it uses the wiki's `plan.json`. Course works out your rates for Smithing, Crafting, Fletching, Runecrafting, Beastcrafting, Cooking, Herblore, Firemaking, Woodcutting, Mining, Fishing, Thieving, Agility, Hunting and Astrology from the game itself (the gathering skills since Course 0.16.5), so the tools add your own rates for the other skills.
 
 ## Publishing the wiki
 
